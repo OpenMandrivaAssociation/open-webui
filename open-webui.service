@@ -1,0 +1,21 @@
+[Unit]
+Description=Open WebUI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=open-webui
+Group=open-webui
+Environment=DATA_DIR=/var/lib/open-webui
+Environment=ENV=prod
+Environment=USE_SLIM_DOCKER=true
+Environment=OLLAMA_BASE_URL=http://127.0.0.1:11434
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+ExecStart=/usr/bin/open-webui
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
