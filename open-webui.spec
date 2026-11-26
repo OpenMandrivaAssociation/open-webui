@@ -17,7 +17,9 @@
 # draco/basis are left out. They are prebuilt and were not rebuilt here.
 #
 # Python sdists: exact pins from backend/requirements-slim.lock that are
-# not already a python dist provide in cooker. cargo vendor --locked inside
+# not already a python dist provide in cooker main. bidict is vendored too:
+# python-socketio imports it, and python-bidict is only in the extra repository.
+# cargo vendor --locked inside
 # the pycrdt and uuid-utils sdists before packing. Do not vendor
 # psycopg-binary, psycopg2-binary, pywin32, win32-setctime,
 # httpx2-jsfetch or brotlicffi (system python-brotli covers brotli).
@@ -57,6 +59,7 @@ BuildRequires:	python%{pyver}dist(wheel)
 BuildRequires:	python%{pyver}dist(hatchling)
 BuildRequires:	python%{pyver}dist(hatch-fancy-pypi-readme)
 BuildRequires:	python%{pyver}dist(flit-core)
+BuildRequires:	python%{pyver}dist(uv-build)
 BuildRequires:	python%{pyver}dist(poetry-core)
 BuildRequires:	python%{pyver}dist(cffi)
 BuildRequires:	python%{pyver}dist(pybind11)
@@ -78,7 +81,6 @@ Requires:	python%{pyver}dist(attrs)
 Requires:	python%{pyver}dist(azure-core)
 Requires:	python%{pyver}dist(bcrypt)
 Requires:	python%{pyver}dist(beautifulsoup4)
-Requires:	python%{pyver}dist(bidict)
 Requires:	python%{pyver}dist(black)
 Requires:	python%{pyver}dist(boto3)
 Requires:	python%{pyver}dist(botocore)
