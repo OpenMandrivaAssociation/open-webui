@@ -13,6 +13,7 @@ Environment=USE_SLIM_DOCKER=true
 Environment=OLLAMA_BASE_URL=http://127.0.0.1:11434
 Environment=HOST=127.0.0.1
 Environment=PORT=8080
+Environment=MONTY_BIN=/usr/libexec/open-webui/monty
 ExecStart=/usr/bin/open-webui
 Restart=on-failure
 RestartSec=3

@@ -10,6 +10,7 @@ export USE_SLIM_DOCKER="${USE_SLIM_DOCKER:-true}"
 export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://127.0.0.1:11434}"
 export HOST="${HOST:-127.0.0.1}"
 export PORT="${PORT:-8080}"
+export MONTY_BIN="${MONTY_BIN:-/usr/libexec/open-webui/monty}"
 
 install -d -m 0700 "$DATA_DIR"
 chmod 0700 "$DATA_DIR"

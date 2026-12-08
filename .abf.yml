@@ -1,4 +1,4 @@
 sources:
-  open-webui-0.13.5.tar.gz: dc798a878bcf7855f7389641ce203b6abbda25ad
-  open-webui-0.13.5-frontend.tar.xz: a163b27f92fd0018e3f6550c62a1c5bb558780ff
-  open-webui-0.13.5-python-sdists.tar.xz: 59e94693d2131871743a043eb50b7e54a5ba6fa9
+  open-webui-0.14.0.tar.gz: 731e1b02cfd32e8e19c167ba86e45e94a14be14f
+  open-webui-0.14.0-frontend.tar.xz: a0074a5e1a394a0f495b0cb1f58a7af38593df05
+  open-webui-0.14.0-python-sdists.tar.xz: c1957fb4eaf99c23b73fbe2ecb98ffc71ea039b0

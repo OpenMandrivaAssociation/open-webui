@@ -51,6 +51,14 @@ def main() -> None:
             )
             for item in Path(tmp).iterdir():
                 if item.name == "bin":
+                    # pydantic-monty-runtime's worker is an ELF binary.
+                    # Other console scripts are not part of the runtime.
+                    monty = item / "monty"
+                    if monty.is_file():
+                        bindir = dest / "bin"
+                        bindir.mkdir(exist_ok=True)
+                        shutil.copy2(monty, bindir / "monty")
+                        (bindir / "monty").chmod(0o755)
                     continue
                 target = dest / item.name
                 if item.is_dir():

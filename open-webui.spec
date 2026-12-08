@@ -9,8 +9,8 @@
 #   npm ci --offline=false --ignore-scripts --engine-strict=false
 #   Drop the onnxruntime-web and pdfjs-dist wasm copies from vite.config.ts
 #   and set build.sourcemap false. Then, with APP_BUILD_HASH set to the
-#   tag commit:
-#   node node_modules/vite/bin/vite.js build
+#   tag commit and APP_BUILD_CHANNEL=main:
+#   node --max-old-space-size=12288 node_modules/vite/bin/vite.js build
 #   find build -name '*.wasm' -delete
 #   tar -C build -cJf open-webui-VERSION-frontend.tar.xz .
 # Pyodide, Kokoro, ONNX, sql.js, encrypted-channel wasm and three.js
@@ -19,17 +19,24 @@
 # Python sdists: exact pins from backend/requirements-slim.lock that are
 # not already a python dist provide in cooker main. bidict is vendored too:
 # python-socketio imports it, and python-bidict is only in the extra repository.
-# cargo vendor --locked inside
-# the pycrdt and uuid-utils sdists before packing. Do not vendor
-# psycopg-binary, psycopg2-binary, pywin32, win32-setctime,
+# psycopg 3.3.4 is in cooker main, so it is no longer vendored.
+# cargo vendor --locked inside the pycrdt and uuid-utils sdists before
+# packing. pydantic-monty-client and pydantic-monty-runtime publish a
+# full-workspace Cargo.lock that does not match the trimmed sdist, so
+# cargo vendor refreshes that lock (unused crates dropped, no version
+# bumps) and the vendor directory is packed with it. The runtime sdist
+# builds the monty worker; the package installs it under libexec and
+# points MONTY_BIN at it. Cooker's maturin 1.13 already builds that bin
+# binding; pip is not asked to check the upstream maturin>=1.14.1 pin.
+# Do not vendor psycopg-binary, psycopg2-binary, pywin32, win32-setctime,
 # httpx2-jsfetch or brotlicffi (system python-brotli covers brotli).
 # rank-bm25's sdist is patched during prep; the copy in the archive stays
 # pristine. google-re2 declares Requires-Python ~=3.9; the build passes
 # --ignore-requires-python and compiles the extension against the system
-# libre2.
+# libre2. icalendar needs hatch-vcs at build time.
 
 Name:		open-webui
-Version:	0.13.5
+Version:	0.14.0
 Release:	1
 Summary:	Web interface for Ollama and OpenAI-compatible APIs
 License:	LicenseRef-Open-WebUI
@@ -57,6 +64,7 @@ BuildRequires:	python%{pyver}dist(pip)
 BuildRequires:	python%{pyver}dist(setuptools)
 BuildRequires:	python%{pyver}dist(wheel)
 BuildRequires:	python%{pyver}dist(hatchling)
+BuildRequires:	python%{pyver}dist(hatch-vcs)
 BuildRequires:	python%{pyver}dist(hatch-fancy-pypi-readme)
 BuildRequires:	python%{pyver}dist(flit-core)
 BuildRequires:	python%{pyver}dist(uv-build)
@@ -195,8 +203,9 @@ Requires:	python(abi) = %{pyver}
 # python-qrcode-core, which does not ship qrcode/image/svg.py.
 Requires:	python-qrcode
 Recommends:	ollama
-# Sync SQLAlchemy postgresql:// URLs load psycopg2. Async uses vendored psycopg 3, which dlopens libpq.
+# Sync SQLAlchemy postgresql:// URLs load psycopg2. Async uses system psycopg 3, which dlopens libpq.
 Requires:	python%{pyver}dist(psycopg2)
+Requires:	python%{pyver}dist(psycopg)
 Requires:	lib64pq
 
 %description
@@ -213,7 +222,8 @@ The license requires the Open WebUI name and logo to stay in place,
 except for the small-deployment cases written in LICENSE.
 
 In-browser Pyodide, Kokoro, ONNX, sql.js and the encrypted-channel
-WebAssembly module are not included.
+WebAssembly module are not included. Programmatic tool calling uses
+the Monty worker at %{_libexecdir}/open-webui/monty.
 
 %prep
 %setup -q -n %{name}-%{version}
@@ -243,6 +253,12 @@ python %{SOURCE6} "%{_builddir}/pydeps" sdists
 install -d %{buildroot}%{_prefix}/lib/open-webui/backend
 cp -a backend/open_webui %{buildroot}%{_prefix}/lib/open-webui/backend/
 cp -a %{_builddir}/pydeps %{buildroot}%{_prefix}/lib/open-webui/pydeps
+if [ ! -x %{buildroot}%{_prefix}/lib/open-webui/pydeps/bin/monty ]; then
+	echo "pydantic-monty worker was not built" >&2
+	exit 1
+fi
+install -D -m 0755 %{buildroot}%{_prefix}/lib/open-webui/pydeps/bin/monty %{buildroot}%{_libexecdir}/open-webui/monty
+rm -rf %{buildroot}%{_prefix}/lib/open-webui/pydeps/bin
 install -d %{buildroot}%{_prefix}/lib/open-webui/build
 tar -C %{buildroot}%{_prefix}/lib/open-webui/build -xf %{SOURCE2}
 cp -a CHANGELOG.md %{buildroot}%{_prefix}/lib/open-webui/CHANGELOG.md
@@ -268,6 +284,7 @@ fi
 %files
 %license LICENSE LICENSE_HISTORY LICENSE_NOTICE
 %{_bindir}/open-webui
+%{_libexecdir}/open-webui/monty
 %{_unitdir}/open-webui.service
 %{_sysusersdir}/open-webui.conf
 %{python3_sitelib}/open-webui.pth
